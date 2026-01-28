@@ -1,0 +1,54 @@
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  data:
+    redis:
+      password: ${SPRING_REDIS_PASSWORD:}      # optional if your cluster uses auth
+      connect-timeout: 2s
+      cluster:
+        nodes:
+          - ${SPRING_REDIS_NODE_A:10.0.0.11:7000}
+          - ${SPRING_REDIS_NODE_B:10.0.0.12:7000}
+          - ${SPRING_REDIS_NODE_C:10.0.0.13:7000}
+        max-redirects: 3
+        
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+grpc:
+  server:
+    port: ${SPRING_GRPC_SERVER_PORT:9092}
+    security:
+      enabled: false  # Disable SSL for development
+  client:
+    auth-service:
+      address: dns:///${SPRING_GRPC_CLIENT_AUTH_SERVICE_HOST:localhost}:${SPRING_GRPC_CLIENT_AUTH_SERVICE_PORT:9090}
+      negotiationType: plaintext
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      keepAliveTime: 30s
+      keepAliveTimeout: 5s
+
+rate-limit:
+  max-requests: 5
+  time-window-seconds: 600
+  cooldown-seconds: 600
+
+
+gateway:
+  url: ${GATEWAY_URL:localhost}
+
+
+feign:
+  client:
+    fleet: ${gateway.url}/fleetapi
+    map: ${gateway.url}/mapwrapperapi
+
+firebase:
+  credentials:
+    path: /credentials/firebase-service-account-dev.json
