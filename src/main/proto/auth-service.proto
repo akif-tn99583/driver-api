@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package com.technonext.authservice;
+
+option java_multiple_files = true;
+option java_package = "com.technonext.authservice.grpc";
+option java_outer_classname = "AuthServiceProto";
+
+// Common error response
+message ErrorResponse {
+  string status = 1;
+  string entity_name = 2;
+  string message = 3;
+  string error_key = 4;
+  string timestamp = 5;
+  map<string, string> errors = 6;
+}
+
+// Request message for generating OTP
+message OtpRequest {
+  string phone_number = 1;
+  string device_id = 2;
+}
+
+// Response message for OTP generation
+message OtpResponse {
+  string phone_number = 1;
+  string otp_generation_time = 2;
+  string otp_expiration_time = 3;
+  string otp = 4;
+}
+
+// Verification request
+message VerificationRequest {
+  string phone_number = 1;
+  string device_id = 2;
+  string otp = 3;
+}
+
+// Verification response
+message VerificationResponse {
+  bool is_valid = 1;
+}
+
+// Verification token response
+message VerificationTokenResponse {
+  string verification_token = 1;
+}
+
+// Token request
+message TokenRequest {
+  string phone_number = 1;
+  UserType user_type = 2;
+  string device_id = 3;
+}
+
+// Token response
+message TokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string token_type = 3;
+}
+
+// Refresh token request
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+// User type enum
+enum UserType {
+  USER_TYPE_UNSPECIFIED = 0;  // Required default for proto3
+  ADMIN = 1;
+  USER = 2;
+  DRIVER = 3;
+  AGENT = 4;
+}
+
+// Auth Service definition
+service AuthService {
+  // Generate OTP
+  rpc GenerateOtp (OtpRequest) returns (OtpResponse);
+
+  // Verify OTP
+  rpc VerifyOtp (VerificationRequest) returns (VerificationResponse);
+
+  // Generate verification token after OTP verification
+  rpc GenerateVerificationToken (VerificationRequest) returns (VerificationTokenResponse);
+
+  // Generate access token using verification token
+  rpc GenerateAccessToken (TokenRequest) returns (TokenResponse);
+
+  // Refresh access token
+  rpc RefreshToken (RefreshTokenRequest) returns (TokenResponse);
+}

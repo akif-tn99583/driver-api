@@ -1,0 +1,50 @@
+spring:
+  config:
+    activate:
+      on-profile: staging
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  data:
+    redis:
+      password: ${SPRING_REDIS_PASSWORD:}      # optional if your cluster uses auth
+      connect-timeout: 2s
+      cluster:
+        nodes:
+          - ${SPRING_REDIS_NODE_A:10.0.0.11:7000}
+          - ${SPRING_REDIS_NODE_B:10.0.0.12:7000}
+          - ${SPRING_REDIS_NODE_C:10.0.0.13:7000}
+        max-redirects: 3
+grpc:
+  server:
+    port: ${SPRING_GRPC_SERVER_PORT:9092}
+  client:
+    auth-service:
+      address: dns:///${SPRING_GRPC_CLIENT_AUTH_SERVICE_HOST:localhost}:${SPRING_GRPC_CLIENT_AUTH_SERVICE_PORT:9090}
+      negotiationType: plaintext
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      keepAliveTime: 30s
+      keepAliveTimeout: 5s
+
+logging:
+  level:
+    root: INFO
+    com.technonext: INFO
+    org.springframework.data.r2dbc: INFO
+
+gateway:
+  url: ${GATEWAY_URL:localhost}
+
+
+feign:
+  client:
+#    fleet: ${gateway.url}/fleetapi
+    fleet: ${FLEET_SERVICE_HOST:fleet-api-svc.staging.svc.cluster.local}:8083
+    map: ${gateway.url}/mapwrapperapi
+
+firebase:
+  credentials:
+    path: /credentials/firebase-service-account-stage.json

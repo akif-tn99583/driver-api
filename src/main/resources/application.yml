@@ -1,0 +1,286 @@
+spring:
+  application:
+    name: driverservice
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+  datasource:
+    url: jdbc:postgresql://${SPRING_POSTGRES_HOST:localhost}:${SPRING_POSTGRES_PORT:5432}/${SPRING_POSTGRES_DB:driverservice}
+    username: ${SPRING_POSTGRES_USER:postgres}
+    password: ${SPRING_POSTGRES_PASSWORD:sql}
+    hikari:
+      # Connection Pool Sizing
+      maximum-pool-size: ${HIKARI_MAXIMUM_POOL_SIZE:10}
+
+      # Connection Lifecycle
+      max-lifetime: ${HIKARI_MAX_LIFETIME:1800000}        # 30 minutes
+      connection-timeout: ${HIKARI_CONNECTION_TIMEOUT:30000}  # 30 seconds
+
+      # Leak Detection
+      leak-detection-threshold: ${HIKARI_LEAK_DETECTION_THRESHOLD:60000}  # 60 seconds
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 20
+          time_zone: UTC
+    show-sql: false
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 3s
+      lettuce:
+        shutdown-timeout: 200ms
+  flyway:
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    repair-on-migrate: true
+    out-of-order: true
+    validate-on-migrate: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/auth/realms/your-realm}
+          jwk-set-uri: ${JWT_JWK_URI:http://localhost:8080/auth/realms/your-realm/protocol/openid-connect/certs}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_HOST:localhost}:${SPRING_KAFKA_PORT:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        spring.json.add.type.headers: false
+        spring.json.trusted.packages: "*"
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+    consumer:
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:driver-service}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      max-poll-records: 500
+      properties:
+        spring.json.trusted.packages: "*"
+        isolation.level: read_committed
+        session.timeout.ms: 30000
+        heartbeat.interval.ms: 10000
+
+  threads:
+    virtual:
+      enabled: true
+
+  cassandra:
+    contact-points: ${SPRING_CASSANDRA_HOST:localhost}
+    port: ${SPRING_CASSANDRA_PORT:9042}
+    keyspace-name: driverservice
+    username: dbadmin
+    password: ${SPRING_CASSANDRA_PASSWORD:scylla}
+    local-datacenter: datacenter1
+    schema-action: CREATE_IF_NOT_EXISTS
+    request:
+      timeout: 5s
+    connection:
+      connect-timeout: 10s
+      init-query-timeout: 5s
+
+otp:
+  shared-secret:
+    identifier: "sdfkg5jsdgf98osSfdsf"
+    device: "KsdgfsKDsgfs43sdfsdf54"
+  time:
+    step: 60
+    otp-expiration: 120
+    max-incorrect-otp-attempt: 5
+    incorrect-otp-attempt-window-minutes: 10
+    incorrect-otp-cooldown-minutes: 2
+  hashing:
+    secret: "SHA-256"
+    identifier: "HmacSHA256"
+    device: "HmacSHA512"
+  otp-digit: 2
+
+# JWT Token Configuration
+jwt:
+  secret-key: ${JWT_SECRET_KEY: ${STORAGE_SERVICE_SECRET_KEY}
+  access-token-expiration: ${JWT_ACCESS_TOKEN_EXP:300000}      # 5 minutes
+  refresh-token-expiration: ${JWT_REFRESH_TOKEN_EXP:900000}    # 15 minutes
+  session-expiration: ${JWT_SESSION_EXP:7776000000}            # 90 days
+
+grpc:
+  server:
+    port: ${SPRING_GRPC_SERVER_PORT:9089}
+    security:
+      enabled: false  # Disable SSL for development
+  client:
+    fleet-service:
+      host: ${FLEET_SERVICE_HOST:localhost}
+      port: ${FLEET_SERVICE_PORT:9093}
+
+server:
+  port: ${SPRING_SERVER_PORT:8082}
+  servlet:
+    context-path: /
+    application-display-name: ${spring.application.name}
+  address: 0.0.0.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  server:
+    port: ${SPRING_SERVER_PORT:8082}
+
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      consume: [ w3c, b3 ]
+      produce: [ w3c, b3 ]
+
+  # FIXED: Changed from port 4318 to 4319 to match otel-collector port mapping
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4319/v1/traces}  # Changed to otel-collector port
+      transport: http
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    # your app
+    com.technonext: INFO
+    com.technonext.ridesharing.driverservice.aspect.RedisOperationAspect: WARN  # Redis tracking
+    com.technonext.ridesharing.driverservice: INFO
+
+    # frameworks quiet by default
+    org.springframework: WARN
+    org.springframework.web: WARN
+    org.springframework.context: WARN
+    org.springframework.security: WARN
+
+    # JDBC & JPA & Hibernate
+    org.springframework.jdbc: WARN
+    org.springframework.jdbc.core.JdbcTemplate: WARN
+    org.springframework.jdbc.datasource.DataSourceUtils: OFF
+    org.springframework.orm.jpa: WARN
+    org.hibernate: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: OFF
+
+    # Infra
+    io.grpc: WARN
+    net.devh.boot.grpc: WARN
+    org.springframework.kafka: WARN
+    org.apache.kafka: WARN
+    org.apache.kafka.clients: ERROR
+    org.apache.kafka.clients.NetworkClient: ERROR
+    org.springframework.data.redis: WARN
+    com.datastax.oss.driver: WARN
+    feign: WARN
+    io.opentelemetry.exporter.internal.http.HttpExporter: OFF
+
+storage:
+  config:
+    url: ${STORAGE_SERVICE_URL:http://192.168.61.65:9000}
+    access-key: ${STORAGE_SERVICE_ACCESS_KEY: ${STORAGE_SERVICE_ACCESS_KEY}
+    secret-key: ${STORAGE_SERVICE_SECRET_KEY: ${STORAGE_SERVICE_SECRET_KEY}
+    bucket-name: ${STORAGE_BUCKET_NAME:ride-share}
+    service-name: ${STORAGE_SERVICE_NAME:MINIO}  # or AWS_S3
+    max-file-size: 5242880 # 5MB = 5 * 1024 * 1024
+
+
+kafka:
+  topics:
+    driver-status: ${DRIVER_STATUS_TOPIC:driver-account-status-topic}
+    incoming: notifications.v1.incoming
+    driverCreated: driver.created
+    tripEndEvent: ${KAFKA_TOPIC_TRIP_END:trip.track.ended.v1}
+
+rate-limit:
+  max-requests: 5
+  time-window-seconds: 600
+  cooldown-seconds: 300
+
+driver-registration:
+  step-size: 3
+
+driver:
+  deletion:
+    grace-period-days: ${DRIVER_DELETION_GRACE_PERIOD_DAYS:30}
+
+feign:
+  client:
+    fleet: localhost:8083
+    map: localhost:8086
+
+# FIXED: Updated OpenTelemetry configuration to use correct ports
+# Port 4319 -> otel-collector (HTTP)
+# Port 4317 -> otel-collector (gRPC)
+otel:
+  exporter:
+    otlp:
+      # Option 1: HTTP to otel-collector (recommended)
+      endpoint: ${TEMPO_ENDPOINT:http://localhost:4319}  # Changed to otel-collector HTTP port
+      # Option 2: gRPC to otel-collector (alternative)
+      # endpoint: ${TEMPO_ENDPOINT:http://localhost:4317}  # otel-collector gRPC port
+      headers: ${TEMPO_HEADERS:}  # Optional headers for Tempo
+  service:
+    name: ride-share-driver-service
+    version: 1.0.0
+  resource:
+    attributes:
+      service.name: ride-share-driver-service
+      service.version: 1.0.0
+      deployment.environment: ${ENVIRONMENT:development}
+      service.namespace: rideshare
+
+app:
+  name:
+    api-version: 1
+    region: bd
+    verification:
+      questionnaire:
+        enabled: true
+    user: PortYou
+    driver: PortYou Driver
+  emergency-contacts:
+    maximum-per-user: 3
+
+firebase:
+  credentials:
+    path: /credentials/firebase-service-account-dev.json
