@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="60">
+    <SpringProperty scope="context" name="appName" source="spring.application.name"/>
+
+    <Properties>
+        <Property name="logPattern">
+            %d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level [${appName:-ride-share-driver-service}] [%X{traceId:-}/%X{spanId:-} req=%X{requestId:-}] %logger{36} - %msg%n
+        </Property>
+    </Properties>
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${logPattern}"/>
+        </Console>
+    </Appenders>
+
+    <Loggers>
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+        </Root>
+    </Loggers>
+</Configuration>

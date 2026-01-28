@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "flag_url_template": "https://flagsapi.com/%s/flat/24.png",
+  "terms_url": "https://example.com/terms",
+  "privacy_policy_url": "https://example.com/privacy",
+  "onboarding_image_url": "https://drive.google.com/uc?export=view&id=1WT1rS3IsQx3kCfV4uOnPCGQepJ0z5lfb"
+}
