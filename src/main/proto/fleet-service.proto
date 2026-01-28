@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package com.technonext.fleetservice;
+
+option java_multiple_files = true;
+option java_package = "com.technonext.fleetservice.grpc";
+option java_outer_classname = "FleetServiceProto";
+
+// Request message for creating a fleet
+message FleetCreateRequest {
+  string driver_id = 1;
+  string mobile_number = 2;
+}
+
+// Fleet owner information
+message FleetOwner {
+  string owner_pid = 1;
+  string owner_name = 2;
+  FleetOwnerType owner_type = 3;
+}
+
+// Vehicle information
+message Vehicle {
+  string pid = 1;
+  ServiceType service_type = 2;
+  VerifyStatus verify_status = 3;
+}
+
+// Driver information
+message Driver {
+  string driver_code = 1;
+  string driver_name = 2;
+}
+
+// Actual fleet response payload
+message CreateFleetResponse {
+  string fleet_name = 1;
+  string pid = 2;
+  string mobile_number = 3;
+  FleetOwner fleet_owner = 4;
+  repeated Vehicle vehicles = 5;
+  repeated Driver drivers = 6;
+}
+
+// Fleet owner type enum
+enum FleetOwnerType {
+  FLEET_OWNER_TYPE_UNSPECIFIED = 0;
+  DRIVER = 1;
+  MANAGER = 2;
+}
+
+// Service type enum
+enum ServiceType {
+  SERVICE_TYPE_UNSPECIFIED = 0;
+  CAR = 1;
+  BIKE = 2;
+  CNG = 3;
+  CYCLIST = 4;
+  WALKER = 5;
+}
+
+// Verify status enum
+enum VerifyStatus {
+  VERIFY_STATUS_UNSPECIFIED = 0;
+  NOT_VERIFIED = 1;
+  IN_REVIEW = 2;
+  VERIFIED = 3;
+  PENDING = 4;
+  REJECTED = 5;
+  EXPIRED = 6;
+}
+
+// Fleet Service definition
+service FleetService {
+  // Create a new fleet for a driver
+  rpc CreateFleet(FleetCreateRequest) returns (CreateFleetResponse);
+}
